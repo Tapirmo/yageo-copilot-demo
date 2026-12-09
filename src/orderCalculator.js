@@ -3,7 +3,31 @@
  * 模擬 SAP SD（銷售與配銷）銷售訂單的簡易定價邏輯，作為 GitHub Copilot Demo 用。
  */
 
+const { inspect } = require('node:util');
+
 const TAX_RATE = 0.05; // 台灣營業稅 5%
+
+/**
+ * 驗證銷售訂單的客戶編號及品項
+ * @param {{ customerId: string, items: Array<{ material: string, quantity: number, unitPrice: number }> }} order
+ * @returns {boolean}
+ */
+function validateOrder(order) {
+  const customerId = order?.customerId;
+  if (typeof customerId !== 'string' ||
+      customerId.length !== 10 || !/^[0-9]{10}$/.test(customerId)) {
+    throw new Error(`Invalid customer id: ${inspect(customerId, { customInspect: false, maxStringLength: null })}`);
+  }
+  if (!Array.isArray(order.items) || order.items.length === 0) {
+    throw new Error('Order must have at least one item');
+  }
+  for (const item of order.items) {
+    if (!item || typeof item.material !== 'string' || item.material.length === 0) {
+      throw new Error('Invalid material');
+    }
+  }
+  return true;
+}
 
 /**
  * 計算單一品項金額（數量 x 單價）
@@ -52,4 +76,4 @@ function calcTotal(items) {
   return { subtotal, discounted, tax, total: discounted + tax };
 }
 
-module.exports = { TAX_RATE, calcLineAmount, calcSubtotal, applyDiscount, calcTotal };
+module.exports = { TAX_RATE, validateOrder, calcLineAmount, calcSubtotal, applyDiscount, calcTotal };
