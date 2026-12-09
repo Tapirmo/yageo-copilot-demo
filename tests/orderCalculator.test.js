@@ -18,6 +18,19 @@ describe('validateOrder', () => {
     expect(() => validateOrder(order)).toThrow('Invalid customer id');
   });
 
+  test.each([
+    [{ customerId: '000010023a' }, "Invalid customer id: '000010023a'"],
+    [{ customerId: '' }, "Invalid customer id: ''"],
+    [{ customerId: 100234 }, 'Invalid customer id: 100234'],
+    [{ customerId: null }, 'Invalid customer id: null'],
+    [undefined, 'Invalid customer id: undefined'],
+    [{ customerId: Symbol('id') }, 'Invalid customer id: Symbol(id)'],
+    [{ customerId: Object.create(null) }, 'Invalid customer id: [Object: null prototype] {}'],
+    [{ customerId: '123\n456' }, "Invalid customer id: '123\\n456'"],
+  ])('錯誤訊息顯示收到的客戶編號：%p', (order, message) => {
+    expect(() => validateOrder(order)).toThrow(new Error(message));
+  });
+
   test.each([undefined, null, [], {}, 'item'])('品項不是非空陣列時拋出錯誤：%p', (items) => {
     expect(() => validateOrder({ customerId: '0000100234', items }))
       .toThrow('Order must have at least one item');
