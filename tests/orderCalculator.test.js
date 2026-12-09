@@ -1,6 +1,33 @@
-const { calcLineAmount, applyDiscount, calcTotal } = require('../src/orderCalculator');
+const { validateOrder, calcLineAmount, applyDiscount, calcTotal } = require('../src/orderCalculator');
 
 // 只先寫幾個測試，Demo 2 會請 Copilot 補齊其餘測試案例
+
+describe('validateOrder', () => {
+  const item = { material: 'RC0402', quantity: 100, unitPrice: 2 };
+
+  test('有效訂單包含一筆或多筆品項', () => {
+    expect(validateOrder({ customerId: '0000100234', items: [item] })).toBe(true);
+    expect(validateOrder({ customerId: '0000000000', items: [item, { material: 'A' }] })).toBe(true);
+  });
+
+  test.each([
+    undefined, null, {}, { customerId: 100234 }, { customerId: '000010023' },
+    { customerId: '00001002345' }, { customerId: '000010023a' },
+    { customerId: '0000100234\n' }, { customerId: '１２３４５６７８９０' },
+  ])('客戶編號無效時拋出錯誤：%p', (order) => {
+    expect(() => validateOrder(order)).toThrow('Invalid customer id');
+  });
+
+  test.each([undefined, null, [], {}, 'item'])('品項不是非空陣列時拋出錯誤：%p', (items) => {
+    expect(() => validateOrder({ customerId: '0000100234', items }))
+      .toThrow('Order must have at least one item');
+  });
+
+  test.each([null, {}, { material: '' }, { material: 123 }])('物料無效時拋出錯誤：%p', (invalidItem) => {
+    expect(() => validateOrder({ customerId: '0000100234', items: [item, invalidItem] }))
+      .toThrow('Invalid material');
+  });
+});
 
 describe('calcLineAmount', () => {
   test('數量 x 單價', () => {
